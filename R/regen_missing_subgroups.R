@@ -2,15 +2,15 @@
 # regen_missing_subgroups.R
 # =============================================================================
 # Purpose: Fill gap subgroup forests for Add 6D / 7B / 7D / 8B / 8D composites
-#          (movement by specialty/anesthesia; PONV by timing/specialty/anesthesia;
-#           continuous secondaries by specialty/anesthesia)
-# Manuscript: BMC Anesthesiology
+# (movement by specialty/anesthesia; PONV by timing/specialty/anesthesia;
+# continuous secondaries by specialty/anesthesia)
+# Manuscript: BMC Anesthesiology (IV vs oral peri-op acetaminophen)
 # Methods: REML + HK; single-level Timing_Combined subgroups allowed (Add6)
 #
 # How to run: source("R/regen_missing_subgroups.R")
 # =============================================================================
 
-.r1_find_setup <- function() {
+.find_setup <- function() {
   cands <- c(Sys.getenv("SRMA_PROJECT_ROOT", ""), getwd(), file.path(getwd(), ".."))
   for (cand in cands) {
     if (!nzchar(cand)) next
@@ -24,14 +24,14 @@
   if (file.exists(p)) return(normalizePath(p))
   stop("Cannot find R/00_setup.R — set SRMA_PROJECT_ROOT")
 }
-setup_path <- .r1_find_setup()
+setup_path <- .find_setup()
 source(setup_path)
 source(file.path(dirname(setup_path), "01_helpers.R"))
 
-load_r1_packages()
+load_packages()
 ensure_outdir(OUTDIR)
 
-dat_list   <- load_r1_workbook()
+dat_list   <- load_workbook()
 study_char <- annotate_study_char(dat_list[["Study_Characteristics"]])
 pain_move  <- dat_list[["Pain_Scores_Movement"]]
 ponv       <- dat_list[["PONV"]]

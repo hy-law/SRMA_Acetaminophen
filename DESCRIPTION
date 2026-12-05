@@ -1,22 +1,9 @@
-Package: SRMA.Acetaminophen.R1
-Title: Analysis code for IV vs oral perioperative acetaminophen SRMA (BMC Anesthesiology)
-Version: 1.0.0
-Authors@R: person("Hei Yeung", "Law", role = c("aut", "cre"),
-                  email = "LHY624@ha.org.hk")
+Package: SRMAAcetaminophen
+Title: Analysis code for IV versus oral perioperative acetaminophen (BMC Anesthesiology)
+Version: 1.4.0
+Authors@R: person("Hei Yeung", "Law", email = "LHY624@ha.org.hk", role = c("aut", "cre"))
+Description: Modular R scripts to reproduce the systematic review, meta-analysis, subgroup, sensitivity and trial sequential analyses of intravenous versus oral perioperative acetaminophen, using Acetaminophen_IV_vs_PO_DataExtraction_final.xlsx (version 1.4).
 License: MIT + file LICENSE
-Depends: R (>= 4.3)
-Imports:
-    meta,
-    metafor,
-    RTSA,
-    readxl,
-    dplyr,
-    tidyr,
-    stringr,
-    ggplot2
-Suggests:
-    patchwork,
-    robvis,
-    magick,
-    pdftools
+Depends: R (>= 4.5.0)
+Imports: meta (>= 8.5-0), metafor, RTSA (>= 0.2.2), readxl, dplyr, tidyr, stringr, ggplot2
 Encoding: UTF-8

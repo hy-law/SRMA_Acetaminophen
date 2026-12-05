@@ -1,18 +1,18 @@
 # =============================================================================
-# R1_reviewer_sensitivities.R
+# run_sensitivities.R
 # =============================================================================
 # Purpose: Reviewer-locked sensitivities (same-timing, MME leave-uncertain,
-#          Lombardi as-labeled SD / drop-Lombardi, PONV with Wilson IPD)
-# Manuscript: BMC Anesthesiology
+# Lombardi as-labeled SD / drop-Lombardi, PONV with Wilson IPD)
+# Manuscript: BMC Anesthesiology (IV vs oral peri-op acetaminophen)
 # Estimator: REML + Hartung–Knapp (meta::metacont / metabin)
 # Why Lombardi: Table 2 ± treated as SD in sensitivity only; primary sheet uses SEM→SD
 # Why Wilson: author-supplied IPD event counts for nausea/vomiting primary pool
-# Inputs:  revision workbook; Outputs: R1_outputs/, audit_output/
+# Inputs: Acetaminophen_IV_vs_PO_DataExtraction_final.xlsx
 #
-# How to run: source("R/R1_reviewer_sensitivities.R")
+# How to run: source("R/run_sensitivities.R")
 # =============================================================================
 
-.r1_find_setup <- function() {
+.find_setup <- function() {
   cands <- c(Sys.getenv("SRMA_PROJECT_ROOT", ""), getwd(), file.path(getwd(), ".."))
   for (cand in cands) {
     if (!nzchar(cand)) next
@@ -26,11 +26,11 @@
   if (file.exists(p)) return(normalizePath(p))
   stop("Cannot find R/00_setup.R — set SRMA_PROJECT_ROOT")
 }
-setup_path <- .r1_find_setup()
+setup_path <- .find_setup()
 source(setup_path)
 source(file.path(dirname(setup_path), "01_helpers.R"))
 
-load_r1_packages()
+load_packages()
 ensure_outdir(OUTDIR, AUDIT_DIR)
 
 xlsx <- XLSX_PATH
@@ -124,7 +124,7 @@ for (pfx in c("2to6h", "6to24h", "gt24h")) {
 }
 
 # Write summary
-sink(file.path(outdir, "R1_locked_pools_verify.txt"))
+sink(file.path(outdir, "locked_pools_verify.txt"))
 cat("Generated:", format(Sys.time(), tz = "Asia/Hong_Kong"), "HKT\n")
 cat("Workbook:", xlsx, "\n\n")
 cat(fmt_pool(m_p02, "Pain 0–2 h PRIMARY"), "\n")
@@ -139,7 +139,7 @@ sink()
 saveRDS(list(
   pain_0to2h = m_p02, same_timing = m_same, mismatch = m_mis,
   opioid = m_op, opioid_excl_uncertain = m_excl, opioid_omit_Patel = m_patel
-), file.path(outdir, "R1_locked_models.rds"))
+), file.path(outdir, "locked_models.rds"))
 
 # Forest for same-timing + opioid primary
 save_forest_dual <- function(file_stem, w, h, ...) {
@@ -196,11 +196,11 @@ fmt_list <- function(m) list(
 lombardi_results <- list()
 for (pfx in names(lombardi_as_labeled)) {
   d_pri <- prep_pain(pfx)
-  # Primary already SEM->SD in sheet
+ # Primary already SEM->SD in sheet
   m_pri <- run_md(d_pri, paste0("pain_rest_", pfx, "__primary_SEM_to_SD"))
   lombardi_results[[paste0("pain_rest_", pfx, "__primary_SEM_to_SD")]] <- c(list(label = paste0("pain_rest_", pfx, "__primary_SEM_to_SD")), fmt_list(m_pri))
 
-  # As-labeled: replace Lombardi SDs with printed ± /10 (0-10 scale)
+ # As-labeled: replace Lombardi SDs with printed ± /10 (0-10 scale)
   d_lab <- d_pri
   idx <- which(d_lab$StudyID == "Lombardi2019")
   if (length(idx) == 1) {
@@ -230,7 +230,7 @@ run_rr <- function(dat, label) {
   cat(sprintf("%s | k=%d N=%d | RR %.3f [%.3f, %.3f] | I2=%.1f%%\n",
               label, m$k, sum(m$n.e)+sum(m$n.c), exp(m$TE.random),
               exp(m$lower.random), exp(m$upper.random), 100*m$I2))
-  # Also print Wilson row
+ # Also print Wilson row
   w <- dat %>% filter(StudyID == "Wilson2019")
   if (nrow(w)) cat("  Wilson row:", w$IV_events, "/", w$IV_total, "vs", w$PO_events, "/", w$PO_total, "\n")
   m
@@ -288,7 +288,7 @@ save_forest_dual("Forest_PONV_Vomiting_0-24h", 14, 7,
   fs.smlab = 10)
 
 # Append PONV + Lombardi lines to verify txt
-sink(file.path(outdir, "R1_locked_pools_verify.txt"), append = TRUE)
+sink(file.path(outdir, "locked_pools_verify.txt"), append = TRUE)
 cat("\n--- PONV (Wilson IPD) ---\n")
 cat(sprintf("Nausea RR %.3f [%.3f, %.3f] k=%d I2=%.1f%%\n",
     ponv_out$nausea_IPD$RR, ponv_out$nausea_IPD$lo, ponv_out$nausea_IPD$hi,

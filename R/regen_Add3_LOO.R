@@ -2,14 +2,14 @@
 # regen_Add3_LOO.R
 # =============================================================================
 # Purpose: Additional file 3 leave-one-out influence forests from locked RDS
-# Manuscript: BMC Anesthesiology
-# Requires: R1_outputs/R1_primary_models.rds (from run_R1_full_package.R)
+# Manuscript: BMC Anesthesiology (IV vs oral peri-op acetaminophen)
+# Requires: outputs/primary_models.rds (from run_primary_analyses.R)
 # Methods: meta::metainf on REML+HK primary models
 #
 # How to run: source("R/regen_Add3_LOO.R")
 # =============================================================================
 
-.r1_find_setup <- function() {
+.find_setup <- function() {
   cands <- c(Sys.getenv("SRMA_PROJECT_ROOT", ""), getwd(), file.path(getwd(), ".."))
   for (cand in cands) {
     if (!nzchar(cand)) next
@@ -23,7 +23,7 @@
   if (file.exists(p)) return(normalizePath(p))
   stop("Cannot find R/00_setup.R — set SRMA_PROJECT_ROOT")
 }
-setup_path <- .r1_find_setup()
+setup_path <- .find_setup()
 source(setup_path)
 source(file.path(dirname(setup_path), "01_helpers.R"))
 
@@ -31,7 +31,7 @@ suppressPackageStartupMessages({ library(meta); library(grid) })
 ensure_outdir(file.path(OUTDIR, "loo"))
 outdir <- file.path(OUTDIR, "loo")
 
-m <- readRDS(file.path(OUTDIR, "R1_primary_models.rds"))
+m <- readRDS(file.path(OUTDIR, "primary_models.rds"))
 stopifnot(all(c("0to2h", "2to6h", "6to24h", "opioid") %in% names(m)))
 
 # Sanity vs locked manuscript pools

@@ -1,14 +1,14 @@
 # =============================================================================
-# run_R1_full_package.R
+# run_primary_analyses.R
 # =============================================================================
-# Purpose: Main R1 pipeline — primary forests, subgroups, funnels; hooks TSA.
+# Purpose: Main pipeline — primary forests, subgroups, funnels; hooks TSA.
 # Manuscript: BMC Anesthesiology (IV vs oral peri-op acetaminophen)
 # Methods: REML + Hartung–Knapp; forests via meta; arm labels Intravenous/Oral
-# Inputs:  Acetaminophen_IV_vs_PO_DataExtraction_revision.xlsx (PROJECT_ROOT)
-# Outputs: R1_outputs/*.pdf|png, R1_primary_models.rds; may call TSA exporters
+# Inputs: Acetaminophen_IV_vs_PO_DataExtraction_final.xlsx (PROJECT_ROOT)
+# Outputs: outputs/*.pdf|png, primary_models.rds; may call TSA exporters
 #
 # How to run (repository root, workbook beside R/):
-#   source("R/run_R1_full_package.R")
+# source("R/run_primary_analyses.R")
 # Or: Sys.setenv(SRMA_PROJECT_ROOT = "/path/to/project"); source(...)
 # =============================================================================
 
@@ -27,7 +27,7 @@ for (cand in root_candidates) {
   if (file.exists(p2)) { setup_path <- normalizePath(p2); break }
 }
 if (is.null(setup_path)) {
-  # When this file lives in R/, sibling 00_setup.R
+ # When this file lives in R/, sibling 00_setup.R
   here <- tryCatch(dirname(sys.frame(1)$ofile), error = function(e) NULL)
   if (!is.null(here) && file.exists(file.path(here, "00_setup.R"))) {
     setup_path <- normalizePath(file.path(here, "00_setup.R"))
@@ -37,11 +37,11 @@ if (is.null(setup_path)) stop("Cannot find R/00_setup.R — set SRMA_PROJECT_ROO
 source(setup_path)
 source(file.path(dirname(setup_path), "01_helpers.R"))
 
-load_r1_packages()
+load_packages()
 ensure_outdir(OUTDIR, FIG5_DIR, AUDIT_DIR)
 
 # ---- Data --------------------------------------------------------------------
-dat_list   <- load_r1_workbook()
+dat_list   <- load_workbook()
 study_char <- annotate_study_char(dat_list[["Study_Characteristics"]])
 pain_rest  <- dat_list[["Pain_Scores_Rest"]]
 pain_move  <- dat_list[["Pain_Scores_Movement"]]
@@ -185,7 +185,7 @@ for (ss in sec_specs) {
     ) %>%
     dplyr::filter(!is.na(IV_n), !is.na(PO_n), !is.na(IV_mean), !is.na(PO_mean)) %>%
     dplyr::left_join(study_char %>% dplyr::select(StudyID, Timing_Combined), by = "StudyID")
-  # QoR: only one trial contributes → allow min_k=1 for a single-study forest (Add5)
+ # QoR: only one trial contributes → allow min_k=1 for a single-study forest (Add5)
   min_k <- if (identical(ss[[1]], "QoR")) 1L else 2L
   m <- run_cont(d, ss[[2]], ss[[4]], min_k = min_k)
   if (!is.null(m) && nrow(d) >= 2) {
@@ -231,7 +231,7 @@ if (!is.null(results$opioid)) {
   dev.off()
 }
 
-saveRDS(results, file.path(OUTDIR, "R1_primary_models.rds"))
+saveRDS(results, file.path(OUTDIR, "primary_models.rds"))
 cat("\nPRIMARY FORESTS/SUBGROUPS DONE\n")
 
 # ---- Optional TSA opioid sensitivities (standalone exporter) -----------------

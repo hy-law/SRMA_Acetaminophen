@@ -2,11 +2,11 @@
 # export_Fig5_TSA.R
 # =============================================================================
 # Purpose: Standalone Fig 5a–e TSA export (RE DL+HKSJ only; no fixed panels)
-# Manuscript: BMC Anesthesiology
+# Manuscript: BMC Anesthesiology (IV vs oral peri-op acetaminophen)
 # TSA settings: fixed=FALSE, re_method="DL_HKSJ", alpha=0.05, beta=0.20,
-#               es_alpha="esOF", futility none
+# es_alpha="esOF", futility none
 # MCID: opioid 10 mg oral MME (sd_mc=40); pain 1.0 on 0–10 scale (sd_mc=2.5)
-# Inputs:  revision workbook under PROJECT_ROOT
+# Inputs: Acetaminophen_IV_vs_PO_DataExtraction_final.xlsx
 # Outputs: figures_Fig5/Fig5*.png|pdf + _print.txt + _RIS.txt
 # Also sources export_TSA_opioid_sensitivities.R (MCID 5/15; 90% power)
 #
@@ -29,10 +29,10 @@
 }
 setup_path <- .root_setup()
 source(setup_path)
-load_r1_packages()
+load_packages()
 ensure_outdir(FIG5_DIR)
 
-dat_list <- load_r1_workbook()
+dat_list <- load_workbook()
 char <- dat_list[["Study_Characteristics"]]
 if (!"Publication Year" %in% names(char)) {
   char$`Publication Year` <- seq_len(nrow(char))

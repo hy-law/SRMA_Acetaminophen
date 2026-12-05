@@ -3,8 +3,8 @@
 # =============================================================================
 # Purpose: TSA opioid 24-h sensitivities (MCID 5 / 15 mg; 90% power)
 # Same RE DL+HKSJ / esOF settings as primary Fig5a (except mc and/or beta).
-# Standalone; also callable from export_Fig5_TSA.R / run_R1_full_package.R.
-# Manuscript: BMC Anesthesiology
+# Standalone; also callable from export_Fig5_TSA.R / run_primary_analyses.R.
+# Manuscript: BMC Anesthesiology (IV vs oral peri-op acetaminophen)
 # Outputs: figures_Fig5/TSA_opioid_24h_* + sensitivity_summary.csv|.md
 #
 # How to run: source("R/export_TSA_opioid_sensitivities.R")
@@ -29,11 +29,11 @@ if (!exists("PROJECT_ROOT") || !exists("FIG5_DIR")) {
   if (is.null(setup_path)) stop("Cannot find R/00_setup.R")
   source(setup_path)
 }
-load_r1_packages()
+load_packages()
 ensure_outdir(FIG5_DIR)
 
 xlsx <- XLSX_PATH
-dat_list <- load_r1_workbook(xlsx)
+dat_list <- load_workbook(xlsx)
 char <- dat_list[["Study_Characteristics"]]
 if (!"Publication Year" %in% names(char)) char$`Publication Year` <- seq_len(nrow(char))
 
@@ -64,13 +64,13 @@ make_caption <- function(beta, mc) {
 
 summarize_tsa <- function(obj, scenario, mc, beta) {
   df <- obj$results$results_df
-  # Monitoring crossed if any |z_random| exceeds |upper/lower| when boundary defined
+ # Monitoring crossed if any |z_random| exceeds |upper/lower| when boundary defined
   mon_cross <- FALSE
   for (i in seq_len(nrow(df))) {
     z <- df$z_random[i]; u <- df$upper[i]; l <- df$lower[i]
     if (!is.na(z) && !is.na(u) && !is.na(l) && (z >= u || z <= l)) mon_cross <- TRUE
   }
-  # Futility: RTSA futility="none" → never constructed
+ # Futility: RTSA futility="none" → never constructed
   fut_defined <- !is.null(obj$bounds$futility) && !identical(obj$bounds$futility, "none")
   fut_cross <- FALSE
   if (fut_defined) {
@@ -83,7 +83,7 @@ summarize_tsa <- function(obj, scenario, mc, beta) {
   re <- meta[meta$type == "Random", , drop = FALSE]
   if (nrow(re) == 0) re <- meta[1, , drop = FALSE]
   md <- as.numeric(re$MD[1])
-  # Prefer final non-NA TSA-adj random CI; else naive RE CI
+ # Prefer final non-NA TSA-adj random CI; else naive RE CI
   tsa_l <- df$TSAadjCIrandom_lower
   tsa_u <- df$TSAadjCIrandom_upper
   idx <- max(which(!is.na(tsa_l) & !is.na(tsa_u)), 0)
@@ -92,7 +92,7 @@ summarize_tsa <- function(obj, scenario, mc, beta) {
   } else {
     ci_l <- as.numeric(re$lower.95CI[1]); ci_u <- as.numeric(re$upper.95CI[1]); ci_src <- "naive"
   }
-  # Conclusion wording (neutral; reviewers: RIS reached ≠ futility)
+ # Conclusion wording (neutral; reviewers: RIS reached ≠ futility)
   ris <- as.numeric(obj$results$SMA_RIS)
   ais <- as.numeric(obj$results$AIS)
   ris_reached <- ais >= ris
@@ -200,7 +200,7 @@ for (sp in specs) {
   if (isTRUE(sp$save_plot)) {
     save_tsa(obj, sp$stem, sp$title, sp$mc, sp$beta)
   } else {
-    # Refresh primary RIS sidecar for consistency
+ # Refresh primary RIS sidecar for consistency
     ris <- as.numeric(obj$results$SMA_RIS)
     ais <- as.numeric(obj$results$AIS)
     writeLines(

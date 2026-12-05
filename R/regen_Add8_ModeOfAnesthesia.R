@@ -2,15 +2,15 @@
 # regen_Add8_ModeOfAnesthesia.R
 # =============================================================================
 # Purpose: Focused regen of ModeOfAnesthesia forests only (Additional file 8).
-#          Does not overwrite Timing/Surgery plots.
-# Manuscript: BMC Anesthesiology
+# Does not overwrite Timing/Surgery plots.
+# Manuscript: BMC Anesthesiology (IV vs oral peri-op acetaminophen)
 # Mapping: GA / Neuraxial (spinal+epidural+CSE) / Not reported — see ANAESTHESIA_MAP
 # Methods: REML + HK; display order GA → Neuraxial → NR
 #
 # How to run: source("R/regen_Add8_ModeOfAnesthesia.R")
 # =============================================================================
 
-.r1_find_setup <- function() {
+.find_setup <- function() {
   cands <- c(Sys.getenv("SRMA_PROJECT_ROOT", ""), getwd(), file.path(getwd(), ".."))
   for (cand in cands) {
     if (!nzchar(cand)) next
@@ -24,14 +24,14 @@
   if (file.exists(p)) return(normalizePath(p))
   stop("Cannot find R/00_setup.R — set SRMA_PROJECT_ROOT")
 }
-setup_path <- .r1_find_setup()
+setup_path <- .find_setup()
 source(setup_path)
 source(file.path(dirname(setup_path), "01_helpers.R"))
 
-load_r1_packages()
+load_packages()
 ensure_outdir(OUTDIR)
 
-dat_list   <- load_r1_workbook()
+dat_list   <- load_workbook()
 # as_factor_moa=FALSE so we can write the raw→mapped CSV then factor for forests
 study_char_raw <- dat_list[["Study_Characteristics"]]
 raw_moa <- study_char_raw %>%
@@ -74,7 +74,7 @@ record_pools <- function(m, outcome, sm) {
 run_sub_cont <- function(dat, label, file_stem, outcome_key) {
   d <- dat %>% filter(!is.na(ModeOfAnesthesia)) %>% mutate(subgroup=ModeOfAnesthesia)
   if (nrow(d)<2 || dplyr::n_distinct(d$subgroup)<1) { cat("SKIP", file_stem, "\n"); return(NULL) }
-  # Enforce display order
+ # Enforce display order
   d$subgroup <- factor(d$subgroup, levels=c("General anaesthesia","Neuraxial anaesthesia","Not reported"))
   m <- metacont(n.e=IV_n, mean.e=IV_mean, sd.e=IV_sd, n.c=PO_n, mean.c=PO_mean, sd.c=PO_sd,
                 studlab=StudyID, data=d, sm="MD", common=FALSE, random=TRUE,

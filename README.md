@@ -1,32 +1,41 @@
 # SRMA Acetaminophen — R analysis code (BMC Anesthesiology)
 
-Supporting dataset for the systematic review, meta-analysis, subgroup analysis and trial sequential analysis of randomised trials of intravenous versus oral perioperative acetaminophen for postoperative acute pain in adults.
+Supporting dataset and analysis code for the systematic review, meta-analysis, subgroup analysis and trial sequential analysis of randomised trials of intravenous versus oral perioperative acetaminophen for postoperative acute pain in adults.
 
 | | |
 |---|---|
 | PROSPERO | [CRD420251157230](https://www.crd.york.ac.uk/prospero/display_record.php?ID=CRD420251157230) |
-| Dataset file | [`Acetaminophen_IV_vs_PO_DataExtraction_revision.xlsx`](Acetaminophen_IV_vs_PO_DataExtraction_revision.xlsx) |
-| Version | 1.3 (20 Oct 2026) |
-| Licence | MIT (this extraction and any analysis code). The 16 source RCT publications remain copyright of their publishers. |
+| Dataset file | [`Acetaminophen_IV_vs_PO_DataExtraction_final.xlsx`](Acetaminophen_IV_vs_PO_DataExtraction_final.xlsx) |
+| Version | 1.4 (29 November 2026) |
+| Licence | MIT (this extraction and the analysis code). The 16 source RCT publications remain copyright of their publishers. |
 | Corresponding author | Hei Yeung Law, Department of Anaesthesiology, Perioperative and Pain Medicine, Queen Elizabeth Hospital, Hong Kong SAR. `LHY624@ha.org.hk` |
 
 This is the **minimal dataset** needed to reproduce the pooled estimates. It is trial-level (one or more rows per RCT), not individual-participant data, except where Wilson 2019 summaries were computed from author-supplied individual participant data and then stored as arm-level means/SDs or event counts.
 
 These files are released to support reproducibility of a systematic review. They are **not** a clinical guideline, product label, or dosing reference. Do not use them to treat patients.
 
+Sheets in the workbook are read **by name**, not by position. Statistical defaults:
+
+- Meta-analysis: REML + Hartung–Knapp (`meta::`, `method.tau = "REML"`, `method.random.ci = "HK"`)
+- TSA: RTSA random-effects DerSimonian–Laird with HKSJ, O’Brien–Fleming spending, no futility
+- Pain MCID 1.0 point (assumed SD 2.5); opioid MCID 10 mg oral MME (assumed SD 40; sensitivities 5 mg, 15 mg, 90% power)
+
+Version 1.4 corrects first-dose timing for O’Neal 2017 (Intraop PO + Intraop IV) and Hickman 2018 (Preop PO + Intraop IV). The included set is 16 trials (1955 patients).
+
 ## Files in this folder
 
 | File | Role |
 |---|---|
-| `Acetaminophen_IV_vs_PO_DataExtraction_revision.xlsx` | Machine-readable extraction (sheets listed below) |
+| `Acetaminophen_IV_vs_PO_DataExtraction_final.xlsx` | Machine-readable extraction, version 1.4 |
+| `R/` | Modular analysis scripts |
+| `LICENSE` | MIT licence for the extraction and analysis code |
 | `README.md` | This file |
-| `LICENSE` | MIT licence for the extraction |
 
 Do **not** treat the workbook as a substitute for the source papers. Always cite the original RCT.
 
 ## Workbook sheets
 
-1. **README** — dataset metadata, direction of effects, imputation rules.
+1. **README** — dataset metadata, direction of effects, imputation rules, version history.
 2. **Study_Characteristics** — 16 RCTs; surgery, anaesthesia, n, regimen, funding, conflicts.
 3. **Risk_of_Bias** — Cochrane RoB 2 domain judgements and signalling notes.
 4. **Pain_Scores_Rest** — arm n / mean / SD by postoperative window (0–2 h, 2–6 h, 6–24 h, >24 h).
@@ -47,46 +56,76 @@ Do **not** treat the workbook as a substitute for the source papers. Always cite
 | TSA MCID | Pain 1.0 (0–10 scale, `sd_mc=2.5`); opioid 10 mg oral MME (`sd_mc=40`) |
 | Opioid TSA sensitivities | MCID 5 mg, 15 mg; 90% power (`beta=0.10`) |
 
-## How to run (recommended order)
+## How to run
 
 From the repository root in R / RStudio:
 
 ```r
-Sys.setenv(SRMA_PROJECT_ROOT = normalizePath("."))  # if needed
-
-source("R/run_R1_full_package.R")          # primary forests + subgroups + funnels
-source("R/R1_reviewer_sensitivities.R")    # same-timing, MME, Lombardi, PONV
-source("R/regen_missing_subgroups.R")      # gap subgroups for Add 6/7/8 composites
-source("R/regen_Add8_ModeOfAnesthesia.R")  # focused Add8 regen + pool CSV
-source("R/regen_Add3_LOO.R")               # needs R1_primary_models.rds
-source("R/export_Fig5_TSA.R")              # Fig 5a–e + opioid TSA sensitivities
-# or only: source("R/export_TSA_opioid_sensitivities.R")
+Sys.setenv(SRMA_PROJECT_ROOT = normalizePath("."))
+source("R/run_all.R")
 ```
 
-Interactive companion (writes many figures to `PROJECT_ROOT` cwd):
+Or, from a terminal:
+
+```sh
+export SRMA_PROJECT_ROOT="$(pwd)"
+Rscript R/run_all.R
+```
+
+`R/run_all.R` runs every analysis needed to reproduce the manuscript figures and additional files. Outputs are written to `outputs/` and `figures/`. Individual scripts listed below remain independently runnable if you only need one analysis.
+
+Install packages once if needed:
 
 ```r
-source("R/SRMA_IV_PO_Acetaminophen_Meta_WorkingFile_R1.R")
+install.packages(c("meta", "metafor", "RTSA", "readxl", "dplyr", "tidyr", "stringr", "ggplot2"))
 ```
 
-Prefer the modular `R/run_*.R` / `R/export_*.R` / `R/regen_*.R` scripts to reproduce the R1 submission package.
+Python 3 with Pillow is required only to assemble Additional file 13 composites (`pip install pillow`).
 
 ## Script map
 
 | File | Purpose |
 |------|---------|
-| `R/00_setup.R` | Paths, packages, locked specialty / anaesthesia maps, workbook loader |
+| `R/00_setup.R` | Paths, packages, locked specialty / anaesthesia maps, workbook loader (`_final.xlsx` only) |
 | `R/01_helpers.R` | Shared `scale_pain`, forest layout, `run_cont` / `run_bin` / `run_sub` (REML+HK) |
-| `R/run_R1_full_package.R` | Main R1 pipeline: primary forests, subgroups, funnels |
-| `R/R1_reviewer_sensitivities.R` | Same-timing, MME leave-uncertain, Lombardi SD, Wilson PONV |
-| `R/regen_missing_subgroups.R` | Gap subgroups for Add6/7/8 composites |
-| `R/regen_Add3_LOO.R` | Additional file 3 leave-one-out influence forests |
-| `R/regen_Add8_ModeOfAnesthesia.R` | ModeOfAnesthesia-only forests + mapping/pool CSVs |
-| `R/export_Fig5_TSA.R` | Fig 5a–e TSA (RE DL+HKSJ) |
-| `R/export_TSA_opioid_sensitivities.R` | Opioid TSA MCID 5/15 mg and 90% power |
-| `R/SRMA_IV_PO_Acetaminophen_Meta_WorkingFile_R1.R` | Full interactive R1 working script |
-| `archive/SRMA_IV_PO_Acetaminophen_Meta_WorkingFile.R` | Pre-R1 working file (superseded) |
-| `scripts/python/rebuild_composites_nowrap.py` | Optional Additional File composite assembly |
+| `R/run_all.R` | **Single entry point** — runs the full analysis pipeline and writes `outputs/sessionInfo.txt` |
+| `R/run_primary_analyses.R` | Primary forests, subgroups, funnels |
+| `R/run_sensitivities.R` | Same-timing, MME leave-uncertain, Lombardi SD, Wilson PONV |
+| `R/regen_missing_subgroups.R` | Gap subgroups for additional-file composites |
+| `R/regen_Add3_LOO.R` | Leave-one-out influence forests (Additional file 3) |
+| `R/regen_Add8_ModeOfAnesthesia.R` | Mode-of-anaesthesia forests + mapping/pool CSVs (Additional file 8) |
+| `R/export_Fig5_TSA.R` | Figure 5a–e TSA (RE DL+HKSJ) |
+| `R/export_TSA_opioid_sensitivities.R` | Opioid TSA MCID 5/15 mg and 90% power (Additional file 14) |
+| `R/egger_pain_0to2h.R` | Egger’s test for pain at rest 0–2 h (k = 11) |
+| `R/sensitivity_exclude_highRoB.R` | Sensitivity excluding high overall RoB; optional low-RoB-only |
+| `R/regen_Add13_sensitivity_highRoB.R` | Rebuild Additional file 13A/13B composites (does not re-fit models) |
+| `R/build_Add13_composite.py` | Python 3 + Pillow helper that stacks those panels |
+| `R/TSA_sd_D2_audit.R` | Audit of assumed vs observed SD, I², D² and RIS (does not regenerate Fig 5) |
+| `R/regen_timing_forests.R` | Timing-subgroup forests (Additional file 9; uses version 1.4 `Timing_Combined`) |
+
+### Manuscript outputs
+
+| Manuscript item | Produced by |
+|-----------------|-------------|
+| Figure 5 (TSA) | `export_Fig5_TSA.R` |
+| Additional file 3 (leave-one-out) | `regen_Add3_LOO.R` |
+| Additional file 8 (mode of anaesthesia) | `regen_Add8_ModeOfAnesthesia.R` |
+| Additional file 9 (timing forests) | `regen_timing_forests.R` |
+| Additional files 13A / 13B (high-RoB sensitivity) | `sensitivity_exclude_highRoB.R` + `regen_Add13_sensitivity_highRoB.R` |
+| Additional file 14 (opioid TSA sensitivities) | `export_TSA_opioid_sensitivities.R` |
+| Egger’s test (pain 0–2 h) | `egger_pain_0to2h.R` |
+| Observed SD / D² audit | `TSA_sd_D2_audit.R` |
+
+## Packages / versions
+
+Observed on the analysis environment (Hong Kong Time):
+
+- R 4.5.0 (2025-04-11)
+- meta 8.5-0
+- metafor 5.2-1
+- RTSA 0.2.2
+
+After a successful run, see `outputs/sessionInfo.txt`.
 
 ## Disclaimer
 

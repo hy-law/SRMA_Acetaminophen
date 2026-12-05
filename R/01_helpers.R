@@ -2,11 +2,11 @@
 # 01_helpers.R — shared forest / meta helpers (style only; methods locked)
 # =============================================================================
 # Statistical defaults match the manuscript runners:
-#   metacont / metabin: common=FALSE, random=TRUE,
-#                       method.tau="REML", method.random.ci="HK"
-#   prediction interval when k >= 3
-#   Arm labels: Intravenous / Oral
-#   Two-line smlab titles via "\n" in label strings
+# metacont / metabin: common=FALSE, random=TRUE,
+# method.tau="REML", method.random.ci="HK"
+# prediction interval when k >= 3
+# Arm labels: Intravenous / Oral
+# Two-line smlab titles via "\n" in label strings
 # =============================================================================
 
 if (!exists("OUTDIR")) {
